@@ -43,6 +43,19 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  deleteConversation: async (userId) => {
+    set({ isMessagesLoading: true });
+    try {
+      await axiosInstance.delete(`/messages/${userId}`);
+      set({ messages: [] });
+      toast.success("Conversation deleted");
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to delete conversation");
+    } finally {
+      set({ isMessagesLoading: false });
+    }
+  },
+
   subscribeToMessages: () => {
     const { selectedUser } = get();
     if (!selectedUser) return;

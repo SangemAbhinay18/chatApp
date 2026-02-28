@@ -1,10 +1,14 @@
-import { X } from "lucide-react";
+import { X, Trash2 } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
 import { useChatStore } from "../store/useChatStore";
+import { useState } from "react";
+import ModalConfirm from "./ModalConfirm";
 
 const ChatHeader = () => {
   const { selectedUser, setSelectedUser } = useChatStore();
   const { onlineUsers } = useAuthStore();
+  const deleteConversation = useChatStore((state) => state.deleteConversation);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   return (
     <div className="p-2.5 border-b border-base-300">
@@ -26,10 +30,35 @@ const ChatHeader = () => {
           </div>
         </div>
 
-        {/* Close button */}
-        <button onClick={() => setSelectedUser(null)}>
-          <X />
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Delete button */}
+          <button
+            onClick={() => setIsConfirmOpen(true)}
+            className="text-red-500 hover:text-red-600"
+            aria-label="Delete chat"
+          >
+            <Trash2 />
+          </button>
+
+          {/* Close button */}
+          <button onClick={() => setSelectedUser(null)}>
+            <X />
+          </button>
+        </div>
+        
+        <ModalConfirm
+          isOpen={isConfirmOpen}
+          title="Delete this chat?"
+          description="This action cannot be undone."
+          cancelText="Cancel"
+          confirmText="Delete"
+          onCancel={() => setIsConfirmOpen(false)}
+          onConfirm={async () => {
+            if (!selectedUser) return;
+            await deleteConversation(selectedUser._id);
+            setIsConfirmOpen(false);
+          }}
+        />
       </div>
     </div>
   );

@@ -68,3 +68,33 @@ export const sendMessage = async (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 };
+
+export const deleteConversation = async (req, res) => {
+  try {
+    const { id: otherUserId } = req.params;
+    const myId = req.user._id;
+
+    // delete all messages between the two users
+    await Message.deleteMany({
+      $or: [
+        { senderId: myId, receiverId: otherUserId },
+        { senderId: otherUserId, receiverId: myId },
+      ],
+    });
+
+    // optionally notify the other user that conversation was deleted
+    try {
+      const receiverSocketId = getReceiverSocketId(otherUserId);
+      if (receiverSocketId) {
+        io.to(receiverSocketId).emit("conversationDeleted", { by: myId });
+      }
+    } catch (err) {
+      console.warn("Failed to notify receiver about deleted conversation", err.message);
+    }
+
+    res.status(200).json({ message: "Conversation deleted" });
+  } catch (error) {
+    console.error("Error in deleteConversation: ", error.message);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
